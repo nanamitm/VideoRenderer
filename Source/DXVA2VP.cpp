@@ -74,6 +74,39 @@ DXVA2_NominalRange CDXVA2VP::ProbeDestNominalRange(const D3DFORMAT inputFmt, con
 		return DXVA2_NominalRange_Unknown;
 	}
 
+	// Luma is Y 200, 0xC800 in the 16 bit layouts (800 of 1023 shifted up), chroma is neutral.
+	// Y 200 limited is 0.8402 of the range at 8 bits and 0.8402 at 10, so one expectation covers both.
+	constexpr uint8_t  y8  = 200;
+	constexpr uint8_t  c8  = 128;
+	constexpr uint16_t y16 = y8 * 256u;
+	constexpr uint16_t c16 = c8 * 256u;
+	uint32_t d32 = 0; // packet format
+
+	switch (inputFmt) {
+	case D3DFMT_NV12:
+	case D3DFMT_YV12:
+	case D3DFMT_P010:
+	case D3DFMT_P016:
+		break;
+	case D3DFMT_YUY2:
+		d32 = MAKEFOURCC(y8, c8, y8, c8);
+		break;
+	case D3DFMT_UYVY:
+		d32 = MAKEFOURCC(c8, y8, c8, y8);
+		break;
+	case D3DFMT_AYUV:
+		d32 = MAKEFOURCC(c8, c8, y8, 0xff);
+		break;
+	default:
+		DLog(L"CDXVA2VP::ProbeDestNominalRange() : {} not supported", D3DFormatToString(inputFmt));
+		return DXVA2_NominalRange_Unknown;
+	}
+
+	DLog(L"CDXVA2VP::ProbeDestNominalRange() : test convert {}x{} {} {} to X8R8G8B8",
+		width, height, 
+		D3DFormatToString(inputFmt),
+		exFmt.NominalRange == DXVA2_NominalRange_0_255 ? L"full" : L"limited");
+
 	CComPtr<IDirect3DSurface9> pIn, pOut, pSys;
 	HRESULT hr = m_pDXVA2_VPService->CreateSurface(width, height, 0, inputFmt, m_DXVA2VPcaps.InputPool, 0,
 		DXVA2_VideoProcessorRenderTarget, &pIn, nullptr);
@@ -88,65 +121,53 @@ DXVA2_NominalRange CDXVA2VP::ProbeDestNominalRange(const D3DFORMAT inputFmt, con
 	// A render target made by the device, not by the processor service: the processor is happy to
 	// write into either, but GetRenderTargetData only reads back the device's own, which is how
 	// Process() and the HDR measurement already do it.
-	hr = pDevice->CreateRenderTarget(width, height, outputFmt, D3DMULTISAMPLE_NONE, 0, FALSE, &pOut, nullptr);
+	hr = pDevice->CreateRenderTarget(width, height, D3DFMT_X8R8G8B8, D3DMULTISAMPLE_NONE, 0, FALSE, &pOut, nullptr);
 	if (FAILED(hr)) {
 		DLog(L"CDXVA2VP::ProbeDestNominalRange() : output surface failed with error {}", HR2Str(hr));
 		return DXVA2_NominalRange_Unknown;
 	}
 
 	// Written by hand.  ColorFill does not work on these formats; GetNextInputSurface calls it on
-	// the same surfaces and ignores the result, which is why that is easy to miss.  Luma is Y 200,
-	// 0xC800 in the 16 bit layouts (800 of 1023 shifted up), chroma is neutral.  Y 200 limited is
-	// 0.8402 of the range at 8 bits and 0.8402 at 10, so one expectation covers both.
-	constexpr BYTE y8 = 200, c8 = 0x80;
-	constexpr uint16_t y16 = 0xC800, c16 = 0x8000;
-	bool planar = false, wide = false, uyvy = false;
-	switch (inputFmt) {
-	case D3DFMT_NV12: planar = true; break;            // planar 4:2:0, chroma plane after the luma
-	case D3DFMT_P010:
-	case D3DFMT_P016: planar = true; wide = true; break;
-	case D3DFMT_YUY2: break;                           // packed Y0 U Y1 V
-	case D3DFMT_UYVY: uyvy = true; break;              // packed U Y0 V Y1
-	default:
-		DLog(L"CDXVA2VP::ProbeDestNominalRange() : no fill for {}, leaving the answer open", D3DFormatToString(inputFmt));
-		return DXVA2_NominalRange_Unknown;
-	}
-
+	// the same surfaces and ignores the result, which is why that is easy to miss.
 	D3DLOCKED_RECT lrIn = {};
 	if (FAILED(pIn->LockRect(&lrIn, nullptr, D3DLOCK_NOSYSLOCK))) {
 		DLog(L"CDXVA2VP::ProbeDestNominalRange() : could not lock the input surface");
 		return DXVA2_NominalRange_Unknown;
 	}
-	const UINT rows = planar ? height + height / 2 : height;
-	for (UINT y = 0; y < rows; y++) {
-		BYTE* row = (BYTE*)lrIn.pBits + (size_t)y * lrIn.Pitch;
-		if (planar) {
-			const bool luma = y < height;
-			if (wide) {
-				uint16_t* p16 = (uint16_t*)row;
-				for (UINT x = 0; x < width; x++) {
-					p16[x] = luma ? y16 : c16;
-				}
-			}
-			else {
-				memset(row, luma ? y8 : c8, width);
-			}
-		}
-		else {
-			for (UINT x = 0; x < width * 2; x += 2) {   // two bytes per pixel, luma and chroma alternating
-				row[x + (uyvy ? 1 : 0)] = y8;
-				row[x + (uyvy ? 0 : 1)] = c8;
-			}
+
+	if (d32) {
+		const size_t planesize = lrIn.Pitch * height / sizeof(uint32_t);
+		std::fill_n((uint32_t*)lrIn.pBits, planesize, d32);
+	}
+	else {
+		size_t planesize1 = 0;
+		size_t planesize2 = 0;
+		switch (inputFmt) {
+		case D3DFMT_NV12:
+		case D3DFMT_YV12:
+			planesize1 = lrIn.Pitch * height;
+			planesize2 = planesize1 / 2;
+			memset(lrIn.pBits, y8, planesize1);
+			memset((uint8_t*)lrIn.pBits + planesize1, c8, planesize2);
+			break;
+		case D3DFMT_P010:
+		case D3DFMT_P016:
+			planesize1 = lrIn.Pitch * height / sizeof(uint16_t);
+			planesize2 = planesize1 / 2;
+			std::fill_n((uint16_t*)lrIn.pBits, planesize1, y16);
+			std::fill_n((uint16_t*)lrIn.pBits + planesize1, planesize2, c16);
+			break;
 		}
 	}
+
 	pIn->UnlockRect();
 
-	if (FAILED(pDevice->CreateOffscreenPlainSurface(width, height, outputFmt, D3DPOOL_SYSTEMMEM, &pSys, nullptr))) {
+	if (FAILED(pDevice->CreateOffscreenPlainSurface(width, height, D3DFMT_X8R8G8B8, D3DPOOL_SYSTEMMEM, &pSys, nullptr))) {
 		return DXVA2_NominalRange_Unknown;
 	}
 	DXVA2_VideoSample sample = {};
 	sample.Start = 0;
-	sample.End = 1;
+	sample.End   = 1;
 	sample.SampleFormat = exFmt;
 	sample.SampleFormat.SampleFormat = DXVA2_SampleProgressiveFrame;
 	sample.SrcSurface = pIn;
@@ -156,7 +177,7 @@ DXVA2_NominalRange CDXVA2VP::ProbeDestNominalRange(const D3DFORMAT inputFmt, con
 
 	DXVA2_VideoProcessBltParams blt = m_BltParams;
 	blt.TargetFrame = 0;
-	blt.TargetRect = sample.SrcRect;
+	blt.TargetRect  = sample.SrcRect;
 	blt.ConstrictionSize = {};
 	blt.DestFormat.value = 0;
 	blt.DestFormat.SampleFormat = DXVA2_SampleProgressiveFrame;
@@ -166,6 +187,7 @@ DXVA2_NominalRange CDXVA2VP::ProbeDestNominalRange(const D3DFORMAT inputFmt, con
 	constexpr int expanded = 214;
 	constexpr int asIs = 200;
 	const DXVA2_NominalRange candidates[] = { DXVA2_NominalRange_0_255, DXVA2_NominalRange_16_235 };
+	const CRect rect(POINT(width / 2, height / 2), SIZE(1, 1));
 	int measured[2] = { -1, -1 };
 
 	for (int i = 0; i < 2; i++) {
@@ -180,13 +202,12 @@ DXVA2_NominalRange CDXVA2VP::ProbeDestNominalRange(const D3DFORMAT inputFmt, con
 			return DXVA2_NominalRange_Unknown;
 		}
 		D3DLOCKED_RECT lr = {};
-		if (FAILED(pSys->LockRect(&lr, nullptr, D3DLOCK_READONLY))) {
+		if (FAILED(pSys->LockRect(&lr, rect, D3DLOCK_READONLY))) {
 			return DXVA2_NominalRange_Unknown;
 		}
 		// the middle of the surface, away from any edge the processor may treat differently
-		const BYTE* row = (const BYTE*)lr.pBits + (height / 2) * lr.Pitch;
-		const BYTE* px = row + (width / 2) * 4;
-		measured[i] = (px[0] + px[1] + px[2]) / 3;   // grey, so any channel would do
+		const BYTE* px = (const BYTE*)lr.pBits;
+		measured[i] = ((int)px[0] + px[1] + px[2]) / 3; // grey, so any channel would do
 		pSys->UnlockRect();
 	}
 
@@ -422,7 +443,7 @@ HRESULT CDXVA2VP::InitVideoProcessor(
 	ReleaseVideoProcessor();
 
 	if (m_VendorId == PCIV_NVIDIA && inputFmt == D3DFMT_YUY2) {
-		DLog(L"CDXVA2VP::InitVideoProcessor() : YUY2 input is broken on Nvidia");
+		DLog(L"CDXVA2VP::InitVideoProcessor() : {} input is broken on Nvidia", D3DFormatToString(inputFmt));
 		return E_FAIL;
 	}
 
@@ -515,6 +536,10 @@ HRESULT CDXVA2VP::InitVideoProcessor(
 
 	// output to full range RGB
 	m_BltParams.DestFormat.NominalRange = DXVA2_NominalRange_0_255;
+
+#if _DEBUG && 1
+	const DXVA2_NominalRange probed = ProbeDestNominalRange(inputFmt, outputFmt, exFmt, width, height);
+#endif
 
 	switch (m_VendorId) {
 	case PCIV_AMDATI:
