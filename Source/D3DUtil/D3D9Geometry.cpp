@@ -167,7 +167,7 @@ bool CD3D9Dots::AddPoints(POINT* poins, const UINT size, const D3DCOLOR color)
 		return false;
 	}
 
-	m_bAlphaBlend = (color >> 24) < 0xFF;
+	m_bAlphaBlend |= (color >> 24) < 0xFF;
 
 	auto pos = m_Vertices.size();
 	m_Vertices.resize(pos + size);
@@ -190,7 +190,7 @@ bool CD3D9Dots::AddGFPoints(
 		return false;
 	}
 
-	m_bAlphaBlend = (color >> 24) < 0xFF;
+	m_bAlphaBlend |= (color >> 24) < 0xFF;
 
 	auto pos = m_Vertices.size();
 	m_Vertices.resize(pos + size);

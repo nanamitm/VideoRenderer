@@ -247,7 +247,7 @@ bool CD3D11Dots::AddPoints(POINT* poins, const UINT size, const D3DCOLOR color)
 		return false;
 	}
 
-	m_bAlphaBlend = (color >> 24) < 0xFF;
+	m_bAlphaBlend |= (color >> 24) < 0xFF;
 	DirectX::XMFLOAT4 colorRGBAf = D3DCOLORtoXMFLOAT4(color);
 
 	auto pos = m_Vertices.size();
@@ -274,7 +274,7 @@ bool CD3D11Dots::AddGFPoints(
 		return false;
 	}
 
-	m_bAlphaBlend = (color >> 24) < 0xFF;
+	m_bAlphaBlend |= (color >> 24) < 0xFF;
 	DirectX::XMFLOAT4 colorRGBAf = D3DCOLORtoXMFLOAT4(color);
 
 	auto pos = m_Vertices.size();
