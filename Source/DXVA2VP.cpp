@@ -340,6 +340,7 @@ BOOL CDXVA2VP::CreateDXVA2VPDevice(const GUID& devguid, const DXVA2_VideoDesc& v
 			hr = m_pDXVA2_VPService->GetProcAmpRange(devguid, &videodesc, outputFmt, 1 << i, &m_DXVA2ProcAmpRanges[i]);
 			if (FAILED(hr)) {
 				DLog(L"CDXVA2VP::CreateDXVA2VPDevice() : GetProcAmpRange() failed with error {}", HR2Str(hr));
+				m_pDXVA2_VP.Release();
 				return FALSE;
 			}
 			DLog(L"CDXVA2VP::CreateDXVA2VPDevice() : ProcAmpRange({}) : {:7.2f}, {:6.2f}, {:6.2f}, {:4.2f}",
@@ -459,6 +460,7 @@ HRESULT CDXVA2VP::InitVideoProcessor(
 	);
 	if (FAILED(hr)) {
 		DLog(L"CDXVA2VP::InitVideoProcessor() : Create test input surface failed with error {}", HR2Str(hr));
+		CoTaskMemFree(guids);
 		return hr;
 	}
 
@@ -558,7 +560,7 @@ HRESULT CDXVA2VP::AddMediaSampleAndSurface(IMediaSample* pSample, IDirect3DSurfa
 
 	m_VideoSamples.AddExternalSampleInfo(pSample, frameNum, sampleFmt, pSurface);
 
-	return E_ABORT;
+	return S_OK;
 }
 
 IDirect3DSurface9* CDXVA2VP::GetNextInputSurface(const UINT frameNum, const DXVA2_SampleFormat sampleFmt)
