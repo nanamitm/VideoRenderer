@@ -528,18 +528,21 @@ HRESULT CDX9VideoProcessor::InitInternal(bool bFullCreate, bool* pChangeDevice)
 		hr = m_pD3DDeviceManager->ResetDevice(m_pD3DDevEx, m_nResetTocken);
 		if (FAILED(hr)) {
 			DLog(L"CDX9VideoProcessor::InitInternal() : ResetDevice() failed with error {}", HR2Str(hr));
+			g_bInitVP = false;
 			return E_FAIL;
 		}
 
 		hr = m_DXVA2VP.InitVideoService(m_pD3DDevEx, m_VendorId);
 		if (FAILED(hr)) {
 			DLog(L"CDX9VideoProcessor::InitInternal() : m_DXVA2VP.InitVideoService() failed with error {}", HR2Str(hr));
+			g_bInitVP = false;
 			return E_FAIL;
 		}
 
 		if (m_pFilter->m_inputMT.IsValid()) {
 			if (!InitMediaType(&m_pFilter->m_inputMT)) { // restore DXVA2VideoProcessor after m_DXVA2VP.InitVideoService()
 				ReleaseDevice();
+				g_bInitVP = false;
 				return E_FAIL;
 			}
 		}
