@@ -903,7 +903,7 @@ HRESULT GetShaderConvertColor(
 	else if (bBT2020Primaries) {
 		std::string toLinear;
 		switch (exFmt.VideoTransferFunction) {
-		case DXVA2_VideoTransFunc_10:   toLinear = "\\\\nothing\n";                  break;
+		case DXVA2_VideoTransFunc_10:   toLinear = "//nothing\n";                  break;
 		case DXVA2_VideoTransFunc_18:   toLinear = "color = pow(color, 1.8);\n"; break;
 		case DXVA2_VideoTransFunc_20:   toLinear = "color = pow(color, 2.0);\n"; break;
 		case MFVideoTransFunc_HLG: // HLG compatible with SDR
