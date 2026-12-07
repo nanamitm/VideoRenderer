@@ -630,7 +630,7 @@ HRESULT CDX9VideoProcessor::ResetInternal()
 	if (m_pFilter->m_bExclusiveScreen) {
 		ZeroMemory(&m_DisplayMode, sizeof(D3DDISPLAYMODEEX));
 		m_DisplayMode.Size = sizeof(D3DDISPLAYMODEEX);
-		HRESULT hr = m_pD3DEx->GetAdapterDisplayModeEx(m_nCurrentAdapter, &m_DisplayMode, nullptr);
+		hr = m_pD3DEx->GetAdapterDisplayModeEx(m_nCurrentAdapter, &m_DisplayMode, nullptr);
 		DLog(L"Display Mode: {}x{}, {}{}", m_DisplayMode.Width, m_DisplayMode.Height, m_DisplayMode.RefreshRate, (m_DisplayMode.ScanLineOrdering == D3DSCANLINEORDERING_INTERLACED) ? 'i' : 'p');
 
 		m_d3dpp.BackBufferWidth = m_DisplayMode.Width;
@@ -645,7 +645,7 @@ HRESULT CDX9VideoProcessor::ResetInternal()
 	}
 
 	if (FAILED(hr)) {
-		InitInternal(true, nullptr);
+		hr = InitInternal(true, nullptr);
 	}
 
 	g_bInitVP = false;
