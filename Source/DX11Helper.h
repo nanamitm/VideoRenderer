@@ -192,12 +192,17 @@ public:
 		index = 0;
 		size = 0;
 		hr = Texs[0].CheckCreate(pDevice, format, width, height, Tex2D_DefaultShaderRTarget);
-		size++;
-		if (S_OK == hr && num >= 2) {
-			hr = Texs[1].CheckCreate(pDevice, format, width, height, Tex2D_DefaultShaderRTarget);
+		if (S_OK == hr) {
 			size++;
-		}
-		else {
+			if (num >= 2) {
+				hr = Texs[1].CheckCreate(pDevice, format, width, height, Tex2D_DefaultShaderRTarget);
+				if (S_OK == hr) {
+					size++;
+				}
+			} else {
+				Texs[1].Release();
+			}
+		} else {
 			Texs[1].Release();
 		}
 		return hr;
@@ -208,10 +213,14 @@ public:
 		HRESULT hr = S_FALSE;
 		if (num >= 1) {
 			hr = Texs[0].Create(pDevice, format, width, height, Tex2D_DefaultShaderRTarget);
-			size++;
-			if (S_OK == hr && num >= 2) {
-				hr = Texs[1].Create(pDevice, format, width, height, Tex2D_DefaultShaderRTarget);
+			if (S_OK == hr) {
 				size++;
+				if (num >= 2) {
+					hr = Texs[1].Create(pDevice, format, width, height, Tex2D_DefaultShaderRTarget);
+					if (S_OK == hr) {
+						size++;
+					}
+				}
 			}
 		}
 		return hr;
