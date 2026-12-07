@@ -110,7 +110,7 @@ float3 BT2390Tonemap(float3 color)
 	if (E1 > KS)
 	{
 		// max(1e-6, ...) prevents division by zero if maxCLL_PQ happens to equal KS
-		float T = (E1 - KS) / max(1e-6, maxCLL_PQ - KS);
+		float T = saturate((E1 - KS) / max(1e-6, maxCLL_PQ - KS));
 		float T2 = T * T;
 		float T3 = T2 * T;
 
@@ -268,17 +268,17 @@ float3 ApplyL2Trim(float3 linearRGB)
 
 float4 DolbyVisionTrims(float4 color)
 {
+	const float alpha = color.a;
 	color = LinearToST2084(color, 10000.0f);
 
-	color = pow((color * TrimSlope) + TrimOffset, TrimPower);
-
-	color.rgb = max(color.rgb, 0.00001);
+	color.rgb = pow(max((color.rgb * TrimSlope) + TrimOffset, 0.00001f), TrimPower);
 
 	float Y = 0.2627f * color.r + 0.6780f * color.g + 0.0593f * color.b;
 
-	color = color * pow((1.0 + ChromaWeight) * color / Y, SaturationGain);
+	color.rgb = color.rgb * pow(max((1.0f + ChromaWeight) * color.rgb / Y, 0.0f), SaturationGain);
 
 	color = ST2084ToLinear(color, 10000.0f);
+	color.a = alpha;
 
 	return color;
 }
