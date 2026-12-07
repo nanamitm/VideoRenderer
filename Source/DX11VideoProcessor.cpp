@@ -2698,9 +2698,9 @@ HRESULT CDX11VideoProcessor::CopySample(IMediaSample* pSample)
 							if (pDOVIMetadata->Extensions[k].level == 3) {
 								auto& Level3 = pDOVIMetadata->Extensions[k].Level3;
 
-								m_DoviExtensionMetadata.L1.min_pq = m_DoviExtensionMetadata.L1.min_pq + Level3.min_pq_offset - 2048;
-								m_DoviExtensionMetadata.L1.max_pq = m_DoviExtensionMetadata.L1.max_pq + Level3.max_pq_offset - 2048;
-								m_DoviExtensionMetadata.L1.avg_pq = m_DoviExtensionMetadata.L1.avg_pq + Level3.avg_pq_offset - 2048;
+								m_DoviExtensionMetadata.L1.min_pq = static_cast<uint16_t>(std::clamp<int>(m_DoviExtensionMetadata.L1.min_pq + Level3.min_pq_offset - 2048, 0, 4095));
+								m_DoviExtensionMetadata.L1.max_pq = static_cast<uint16_t>(std::clamp<int>(m_DoviExtensionMetadata.L1.max_pq + Level3.max_pq_offset - 2048, 0, 4095));
+								m_DoviExtensionMetadata.L1.avg_pq = static_cast<uint16_t>(std::clamp<int>(m_DoviExtensionMetadata.L1.avg_pq + Level3.avg_pq_offset - 2048, 0, 4095));
 
 								break;
 							}
