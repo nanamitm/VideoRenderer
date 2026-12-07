@@ -1762,7 +1762,7 @@ STDMETHODIMP CMpcVideoRenderer::GetSize(LPCSTR field, SIZE* value)
 	else if (!strcmp(field, "arAdjustedVideoSize")) {
 		*value = m_videoSize;
 		if (m_videoAspectRatio.cx > 0 && m_videoAspectRatio.cy > 0) {
-			value->cx = MulDiv(m_videoSize.cx, m_videoAspectRatio.cx, m_videoAspectRatio.cy);
+			value->cx = MulDiv(m_videoSize.cy, m_videoAspectRatio.cx, m_videoAspectRatio.cy);
 		}
 		return S_OK;
 	}
