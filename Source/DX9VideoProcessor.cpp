@@ -2163,6 +2163,10 @@ void CDX9VideoProcessor::SetStereo3dTransform(int value)
 	} else {
 		m_pPSHalfOUtoInterlace.Release();
 	}
+
+	if (m_pD3DDevEx) {
+		UpdatePostScaleTexures();
+	}
 }
 
 void CDX9VideoProcessor::Flush()

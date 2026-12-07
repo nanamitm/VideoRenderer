@@ -4494,6 +4494,10 @@ void CDX11VideoProcessor::SetStereo3dTransform(int value)
 	else {
 		m_pPSHalfOUtoInterlace.Release();
 	}
+
+	if (m_pDevice) {
+		UpdatePostScaleTexures();
+	}
 }
 
 void CDX11VideoProcessor::Flush()
