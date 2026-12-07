@@ -1641,7 +1641,7 @@ STDMETHODIMP CMpcVideoRenderer::GetD3DFullscreen(bool* pbEnabled)
 STDMETHODIMP CMpcVideoRenderer::Clear(REFERENCE_TIME clearNewerThan /* = 0 */)
 {
 	DLog(L"ISubRenderConsumer2::Clear");
-	return m_pSubPicQueue->Invalidate(clearNewerThan);
+	return m_pSubPicQueue ? m_pSubPicQueue->Invalidate(clearNewerThan) : S_OK;
 }
 
 // ISubRenderConsumer
@@ -1657,6 +1657,7 @@ STDMETHODIMP CMpcVideoRenderer::GetMerit(ULONG* plMerit)
 STDMETHODIMP CMpcVideoRenderer::Connect(ISubRenderProvider* subtitleRenderer)
 {
 	DLog(L"ISubRenderConsumer::Connect");
+	CheckPointer(subtitleRenderer, E_POINTER);
 
 	if (m_pSubPicProvider) {
 		return E_ABORT;
@@ -1696,7 +1697,7 @@ STDMETHODIMP CMpcVideoRenderer::Disconnect()
 {
 	DLog(L"ISubRenderConsumer::Disconnect");
 	m_pSubPicProvider.Release();
-	return m_pSubPicQueue->SetSubPicProvider(m_pSubPicProvider);
+	return m_pSubPicQueue ? m_pSubPicQueue->SetSubPicProvider(m_pSubPicProvider) : S_OK;
 }
 
 STDMETHODIMP CMpcVideoRenderer::DeliverFrame(REFERENCE_TIME start, REFERENCE_TIME stop, LPVOID context, ISubRenderFrame* subtitleFrame)
