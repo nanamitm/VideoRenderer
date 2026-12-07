@@ -21,6 +21,7 @@ struct PS_INPUT
 float4 main(PS_INPUT input) : SV_Target
 {
     float4 color = tex.Sample(samp, input.Tex); // original pixel
+    const float alpha = color.a;
 
     // PQ to Linear
     color = saturate(color);
@@ -30,8 +31,9 @@ float4 main(PS_INPUT input) : SV_Target
     color.rgb = Colorspace_Gamut_Conversion_2020_to_709(color.rgb);
 
     // Linear to sRGB
-    color = saturate(color);
-    color = pow(color, 1.0 / 2.2);
+    color.rgb = saturate(color.rgb);
+    color.rgb = pow(color.rgb, 1.0 / 2.2);
+    color.a = alpha;
 
     return color;
 }
