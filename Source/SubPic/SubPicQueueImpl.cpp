@@ -750,6 +750,7 @@ STDMETHODIMP_(bool) CSubPicQueueNoThread::LookupSubPic(REFERENCE_TIME rtNow, boo
 						m_pSubPic.Release();
 
 						if (FAILED(m_pAllocator->AllocDynamic(&m_pSubPic))) {
+							pSubPicProvider->Unlock();
 							return false;
 						}
 
