@@ -44,6 +44,8 @@ UINT GetAdapter(HWND hWnd, IDirect3D9Ex* pD3D)
 
 HRESULT Dump4ByteSurface(IDirect3DSurface9* pSurface, const wchar_t* filename)
 {
+	CheckPointer(pSurface, E_POINTER);
+
 	D3DSURFACE_DESC desc;
 	HRESULT hr = pSurface->GetDesc(&desc);
 
@@ -51,13 +53,14 @@ HRESULT Dump4ByteSurface(IDirect3DSurface9* pSurface, const wchar_t* filename)
 		CComPtr<IDirect3DSurface9> pSurfaceShared;
 
 		if (desc.Pool == D3DPOOL_DEFAULT) {
-			IDirect3DDevice9* pDevice;
-			pSurface->GetDevice(&pDevice);
-			hr = pDevice->CreateOffscreenPlainSurface(desc.Width, desc.Height, desc.Format, D3DPOOL_SYSTEMMEM, &pSurfaceShared, nullptr);
+			CComPtr<IDirect3DDevice9> pDevice;
+			hr = pSurface->GetDevice(&pDevice);
 			if (SUCCEEDED(hr)) {
-				hr = pDevice->GetRenderTargetData(pSurface, pSurfaceShared);
+				hr = pDevice->CreateOffscreenPlainSurface(desc.Width, desc.Height, desc.Format, D3DPOOL_SYSTEMMEM, &pSurfaceShared, nullptr);
+				if (SUCCEEDED(hr)) {
+					hr = pDevice->GetRenderTargetData(pSurface, pSurfaceShared);
+				}
 			}
-			pDevice->Release();
 		} else {
 			pSurfaceShared = pSurface;
 		}
