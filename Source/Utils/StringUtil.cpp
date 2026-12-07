@@ -97,16 +97,22 @@ std::wstring ConvertUtf8orAnsiToWide(const std::string_view sv)
 
 std::string ConvertWideToAnsi(const std::wstring_view wsv)
 {
+	if (wsv.empty()) {
+		return {};
+	}
 	int count = WideCharToMultiByte(CP_ACP, 0, wsv.data(), (int)wsv.length(), nullptr, 0, nullptr, nullptr);
 	std::string str(count, 0);
-	WideCharToMultiByte(CP_ACP, 0, wsv.data(), -1, &str[0], count, nullptr, nullptr);
+	WideCharToMultiByte(CP_ACP, 0, wsv.data(), (int)wsv.length(), &str[0], count, nullptr, nullptr);
 	return str;
 }
 
 std::string ConvertWideToUtf8(const std::wstring_view wsv)
 {
+	if (wsv.empty()) {
+		return {};
+	}
 	int count = WideCharToMultiByte(CP_UTF8, 0, wsv.data(), (int)wsv.length(), nullptr, 0, nullptr, nullptr);
 	std::string str(count, 0);
-	WideCharToMultiByte(CP_UTF8, 0, wsv.data(), -1, &str[0], count, nullptr, nullptr);
+	WideCharToMultiByte(CP_UTF8, 0, wsv.data(), (int)wsv.length(), &str[0], count, nullptr, nullptr);
 	return str;
 }
