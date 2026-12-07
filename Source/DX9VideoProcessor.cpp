@@ -1596,12 +1596,16 @@ HRESULT CDX9VideoProcessor::Render(int field, const REFERENCE_TIME frameStartTim
 		m_FieldDrawn = field;
 	}
 
-	HRESULT hr = m_pD3DDevEx->BeginScene();
-
 	CComPtr<IDirect3DSurface9> pBackBuffer;
-	hr = m_pD3DDevEx->GetBackBuffer(0, 0, D3DBACKBUFFER_TYPE_MONO, &pBackBuffer);
+	HRESULT hr = m_pD3DDevEx->GetBackBuffer(0, 0, D3DBACKBUFFER_TYPE_MONO, &pBackBuffer);
 	if (FAILED(hr)) {
 		DLog(L"CDX9VideoProcessor::Render() : GetBackBuffer() failed with error {}", HR2Str(hr));
+		return hr;
+	}
+
+	hr = m_pD3DDevEx->BeginScene();
+	if (FAILED(hr)) {
+		DLog(L"CDX9VideoProcessor::Render() : BeginScene() failed with error {}", HR2Str(hr));
 		return hr;
 	}
 
@@ -1688,12 +1692,18 @@ HRESULT CDX9VideoProcessor::Render(int field, const REFERENCE_TIME frameStartTim
 
 HRESULT CDX9VideoProcessor::FillBlack()
 {
-	HRESULT hr = m_pD3DDevEx->BeginScene();
+	CheckPointer(m_pD3DDevEx, E_FAIL);
 
 	CComPtr<IDirect3DSurface9> pBackBuffer;
-	hr = m_pD3DDevEx->GetBackBuffer(0, 0, D3DBACKBUFFER_TYPE_MONO, &pBackBuffer);
+	HRESULT hr = m_pD3DDevEx->GetBackBuffer(0, 0, D3DBACKBUFFER_TYPE_MONO, &pBackBuffer);
 	if (FAILED(hr)) {
-		DLog(L"CDX9VideoProcessor::Render() : FillBlack() failed with error {}", HR2Str(hr));
+		DLog(L"CDX9VideoProcessor::FillBlack() : GetBackBuffer() failed with error {}", HR2Str(hr));
+		return hr;
+	}
+
+	hr = m_pD3DDevEx->BeginScene();
+	if (FAILED(hr)) {
+		DLog(L"CDX9VideoProcessor::FillBlack() : BeginScene() failed with error {}", HR2Str(hr));
 		return hr;
 	}
 
