@@ -1082,12 +1082,20 @@ HRESULT CMpcVideoRenderer::Init(const bool bCreateWindow/* = false*/)
 
 		m_hWndParentMain = hwnd;
 
+		// Set the property before subclassing so that ParentWndProc never sees a null pThis.
+		// Remember the previous value: if the window is already subclassed by another instance,
+		// its pointer must be restored rather than removed.
+		const HANDLE hPrevThis = GetPropW(m_hWndParentMain, g_pszThis);
 		SetPropW(m_hWndParentMain, g_pszThis, reinterpret_cast<HANDLE>(this));
 		auto lpPreviousProc = SetWindowLongPtrW(m_hWndParentMain, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(ParentWndProc));
 		if (lpPreviousProc && lpPreviousProc != reinterpret_cast<LONG_PTR>(ParentWndProc)) {
 			SetPropW(m_hWndParentMain, g_pszOldParentWndProc, reinterpret_cast<HANDLE>(lpPreviousProc));
 		} else {
-			RemovePropW(m_hWndParentMain, g_pszThis);
+			if (hPrevThis) {
+				SetPropW(m_hWndParentMain, g_pszThis, hPrevThis);
+			} else {
+				RemovePropW(m_hWndParentMain, g_pszThis);
+			}
 			ASSERT(false);
 		}
 	}
