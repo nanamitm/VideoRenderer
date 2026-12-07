@@ -211,7 +211,7 @@ HRESULT CD3D11Font::CreateFontBitmap(const WCHAR* strFontName, const UINT fontHe
 
 	CFontBitmap fontBitmap;
 
-	HRESULT hr = fontBitmap.Initialize(m_strFontName.c_str(), m_fontHeight, 0, m_Characters, std::size(m_Characters));
+	HRESULT hr = fontBitmap.Initialize(m_strFontName.c_str(), m_fontHeight, m_fontFlags, m_Characters, std::size(m_Characters));
 	if (FAILED(hr)) {
 		return hr;
 	}
@@ -388,6 +388,10 @@ HRESULT CD3D11Font::Draw2DText(ID3D11RenderTargetView* pRenderTargetView, const 
 					m_pDeviceContext->Draw(nVertices, 0);
 
 					hr = m_pDeviceContext->Map(m_pVertexBuffer, 0, D3D11_MAP_WRITE_DISCARD, 0, &mappedResource);
+					if (FAILED(hr)) {
+						nVertices = 0;
+						break;
+					}
 					pVertices = static_cast<Font11Vertex*>(mappedResource.pData);
 					nVertices = 0;
 				}
@@ -395,9 +399,11 @@ HRESULT CD3D11Font::Draw2DText(ID3D11RenderTargetView* pRenderTargetView, const 
 
 			drawX += Width;
 		}
-		m_pDeviceContext->Unmap(m_pVertexBuffer, 0);
-		if (nVertices > 0) {
-			m_pDeviceContext->Draw(nVertices, 0);
+		if (SUCCEEDED(hr)) {
+			m_pDeviceContext->Unmap(m_pVertexBuffer, 0);
+			if (nVertices > 0) {
+				m_pDeviceContext->Draw(nVertices, 0);
+			}
 		}
 	}
 

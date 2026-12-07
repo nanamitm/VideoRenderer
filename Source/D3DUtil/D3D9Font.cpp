@@ -317,9 +317,9 @@ HRESULT CD3D9Font::Draw2DText(float sx, float sy, const D3DCOLOR color, const WC
 	// Fill vertex buffer
 	Font9Vertex* pVertices = nullptr;
 	UINT uNumTriangles = 0;
-	m_pVertexBuffer->Lock(0, 0, (void**)&pVertices, D3DLOCK_DISCARD);
-
-	while (*strText) {
+	HRESULT hr = m_pVertexBuffer->Lock(0, 0, (void**)&pVertices, D3DLOCK_DISCARD);
+	if (SUCCEEDED(hr)) {
+		while (*strText) {
 		const WCHAR c = *strText++;
 
 		if (c == '\n') {
@@ -352,8 +352,11 @@ HRESULT CD3D9Font::Draw2DText(float sx, float sy, const D3DCOLOR color, const WC
 				m_pVertexBuffer->Unlock();
 				m_pd3dDevice->DrawPrimitive(D3DPT_TRIANGLELIST, 0, uNumTriangles);
 				pVertices = nullptr;
-				m_pVertexBuffer->Lock(0, 0, (void**)&pVertices, D3DLOCK_DISCARD);
+				hr = m_pVertexBuffer->Lock(0, 0, (void**)&pVertices, D3DLOCK_DISCARD);
 				uNumTriangles = 0;
+				if (FAILED(hr)) {
+					break;
+				}
 			}
 		}
 
@@ -361,9 +364,12 @@ HRESULT CD3D9Font::Draw2DText(float sx, float sy, const D3DCOLOR color, const WC
 	}
 
 	// Unlock and render the vertex buffer
-	m_pVertexBuffer->Unlock();
-	if (uNumTriangles > 0) {
-		m_pd3dDevice->DrawPrimitive(D3DPT_TRIANGLELIST, 0, uNumTriangles);
+	if (SUCCEEDED(hr)) {
+		m_pVertexBuffer->Unlock();
+		if (uNumTriangles > 0) {
+			m_pd3dDevice->DrawPrimitive(D3DPT_TRIANGLELIST, 0, uNumTriangles);
+		}
+	}
 	}
 
 	m_pd3dDevice->SetTexture(0, nullptr);
@@ -371,5 +377,5 @@ HRESULT CD3D9Font::Draw2DText(float sx, float sy, const D3DCOLOR color, const WC
 	// Restore the modified renderstates
 	m_pStateBlockSaved->Apply();
 
-	return S_OK;
+	return hr;
 }
