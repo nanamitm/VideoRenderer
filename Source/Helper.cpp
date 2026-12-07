@@ -1126,8 +1126,11 @@ HRESULT SaveToImage(BYTE* src, const UINT pitch, const UINT width, const UINT he
 	}
 
 	GUID wicFormat = {};
-	std::wstring ext;
-	ext.assign(filename, filename.find_last_of(L"."));
+	const auto extPos = filename.find_last_of(L'.');
+	if (extPos == std::wstring_view::npos) {
+		return E_INVALIDARG;
+	}
+	std::wstring ext(filename.substr(extPos));
 	str_tolower(ext);
 	if (ext == L".bmp") {
 		wicFormat = GUID_ContainerFormatBmp;
@@ -1162,7 +1165,8 @@ HRESULT SaveToImage(BYTE* src, const UINT pitch, const UINT width, const UINT he
 		hr = pWICFactory->CreateStream(&pStream);
 	};
 	if (SUCCEEDED(hr)) {
-		hr = pStream->InitializeFromFilename(filename.data(), GENERIC_WRITE);
+		const std::wstring filenameStr(filename);
+		hr = pStream->InitializeFromFilename(filenameStr.c_str(), GENERIC_WRITE);
 	}
 	if (SUCCEEDED(hr)) {
 		hr = pWICFactory->CreateEncoder(wicFormat, nullptr, &pEncoder);
