@@ -28,6 +28,9 @@
 
 int ValueDXVA2toD3D11(const DXVA2_Fixed32 fixed, const D3D11_VIDEO_PROCESSOR_FILTER_RANGE& range)
 {
+	if (range.Multiplier == 0.0f) {
+		return range.Default;
+	}
 	float value = DXVA2FixedToFloat(fixed) / range.Multiplier;
 	const float k = range.Multiplier * range.Default;
 	if (k > 1.0f) {
@@ -429,6 +432,10 @@ HRESULT CD3D11VP::InitInputTextures(ID3D11Device* pDevice)
 			D3D11_VIDEO_PROCESSOR_INPUT_VIEW_DESC inputViewDesc = {};
 			inputViewDesc.ViewDimension = D3D11_VPIV_DIMENSION_TEXTURE2D;
 			hr = m_pVideoDevice->CreateVideoProcessorInputView(*ppTexture, m_pVideoProcessorEnum, &inputViewDesc, m_VideoTextures.GetInputView(i));
+		}
+		if (FAILED(hr)) {
+			m_VideoTextures.Clear();
+			return hr;
 		}
 	}
 
