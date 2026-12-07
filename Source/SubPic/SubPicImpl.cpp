@@ -304,9 +304,9 @@ STDMETHODIMP CSubPicAllocatorImpl::GetStatic(ISubPic** ppSubPic)
 		}
 
 		*ppSubPic = m_pStatic;
+		(*ppSubPic)->AddRef();
 	}
 
-	(*ppSubPic)->AddRef();
 	(*ppSubPic)->SetSize(m_cursize, m_curvidrect);
 
 	return S_OK;
