@@ -473,14 +473,10 @@ void CopyFrameRGB24(const UINT lines, BYTE* dst, UINT dst_pitch, const BYTE* src
 		}
 
 		if (i < line_pixels) {
-			if (line_pixels & 1) {
-				*dst32 = *src32;
-			} else {
-				uint32_t sa = *src32++;
-				uint32_t sb = *src32;
-
-				*dst32++ = sa;
-				*dst32 = (sa >> 24) | (sb << 8);
+			const BYTE* src8 = (const BYTE*)src32;
+			for (; i < line_pixels; ++i) {
+				*dst32++ = (uint32_t)src8[0] | ((uint32_t)src8[1] << 8) | ((uint32_t)src8[2] << 16);
+				src8 += 3;
 			}
 		}
 
@@ -530,14 +526,10 @@ void CopyFrameRGB24_SSSE3(const UINT lines, BYTE* dst, UINT dst_pitch, const BYT
 		}
 
 		if (i < line_pixels) {
-			if (line_pixels & 1) {
-				*dst32 = *src32;
-			} else {
-				uint32_t sa = *src32++;
-				uint32_t sb = *src32;
-
-				*dst32++ = sa;
-				*dst32 = (sa >> 24) | (sb << 8);
+			const BYTE* src8 = (const BYTE*)src32;
+			for (; i < line_pixels; ++i) {
+				*dst32++ = (uint32_t)src8[0] | ((uint32_t)src8[1] << 8) | ((uint32_t)src8[2] << 16);
+				src8 += 3;
 			}
 		}
 
