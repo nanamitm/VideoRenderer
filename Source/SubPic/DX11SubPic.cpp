@@ -278,6 +278,9 @@ STDMETHODIMP CDX11SubPic::AlphaBlt(RECT* pSrc, RECT* pDst, SubPicDesc* pTarget)
 	if (!pSrc || !pDst) {
 		return E_POINTER;
 	}
+	if (!m_pAllocator) {
+		return E_FAIL;
+	}
 	CRect rSrc(*pSrc), rDst(*pDst);
 
 	return m_pAllocator->Render(m_MemPic, m_rcDirty, rSrc, rDst);
@@ -490,18 +493,20 @@ HRESULT CDX11SubPicAllocator::Render(const MemPic_t& memPic, const CRect& dirtyR
 
 	bool stretching = (srcRect.Size() != dstRect.Size());
 
-	CRect copyRect(dirtyRect);
-	if (stretching) {
-		copyRect.InflateRect(1, 1);
-		RECT subpicRect = { 0, 0, memPic.w, memPic.h };
-		EXECUTE_ASSERT(copyRect.IntersectRect(copyRect, &subpicRect));
-	}
-
 	CComPtr<ID3D11DeviceContext> pDeviceContext;
 	m_pDevice->GetImmediateContext(&pDeviceContext);
 
 	D3D11_TEXTURE2D_DESC texDesc = {};
 	m_pOutputTexture->GetDesc(&texDesc);
+
+	CRect copyRect(dirtyRect);
+	if (stretching) {
+		copyRect.InflateRect(1, 1);
+	}
+	const RECT boundsRect = { 0, 0, static_cast<LONG>(std::min<UINT>(memPic.w, texDesc.Width)), static_cast<LONG>(std::min<UINT>(memPic.h, texDesc.Height)) };
+	if (!copyRect.IntersectRect(copyRect, &boundsRect)) {
+		return S_FALSE;
+	}
 
 	uint32_t* src = memPic.data.get() + memPic.w * copyRect.top + copyRect.left;
 	if (texDesc.Usage == D3D11_USAGE_DYNAMIC) {
