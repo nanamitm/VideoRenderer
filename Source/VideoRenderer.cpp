@@ -116,26 +116,30 @@ static LRESULT CALLBACK ParentWndProc(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM
 			break;
 		case WM_DISPLAYCHANGE:
 			DLog(L"ParentWndProc() - WM_DISPLAYCHANGE");
-			pThis->OnDisplayModeChange(true);
+			if (pThis) {
+				pThis->OnDisplayModeChange(true);
+			}
 			break;
 		case WM_MOVE:
-			if (pThis->m_bExclusiveScreen) {
-				// I don't know why, but without this, the filter freezes when switching from fullscreen to window in DX9 mode.
-				if (pfnOldProc) {
-					SetWindowLongPtrW(hWnd, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(pfnOldProc));
-					SetWindowLongPtrW(hWnd, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(ParentWndProc));
+			if (pThis) {
+				if (pThis->m_bExclusiveScreen) {
+					// I don't know why, but without this, the filter freezes when switching from fullscreen to window in DX9 mode.
+					if (pfnOldProc) {
+						SetWindowLongPtrW(hWnd, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(pfnOldProc));
+						SetWindowLongPtrW(hWnd, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(ParentWndProc));
+					}
+				} else {
+					pThis->OnWindowMove();
 				}
-			} else {
-				pThis->OnWindowMove();
 			}
 			break;
 		case WM_NCACTIVATE:
-			if (!wParam && pThis->m_bExclusiveScreen && !pThis->m_bIsD3DFullscreen) {
+			if (!wParam && pThis && pThis->m_bExclusiveScreen && !pThis->m_bIsD3DFullscreen) {
 				return 0;
 			}
 			break;
 		case WM_RBUTTONUP:
-			if (pThis->m_bExclusiveScreen) {
+			if (pThis && pThis->m_bExclusiveScreen) {
 				// block context menu in exclusive fullscreen
 				return 0;
 			}
@@ -1078,11 +1082,12 @@ HRESULT CMpcVideoRenderer::Init(const bool bCreateWindow/* = false*/)
 
 		m_hWndParentMain = hwnd;
 
+		SetPropW(m_hWndParentMain, g_pszThis, reinterpret_cast<HANDLE>(this));
 		auto lpPreviousProc = SetWindowLongPtrW(m_hWndParentMain, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(ParentWndProc));
 		if (lpPreviousProc && lpPreviousProc != reinterpret_cast<LONG_PTR>(ParentWndProc)) {
 			SetPropW(m_hWndParentMain, g_pszOldParentWndProc, reinterpret_cast<HANDLE>(lpPreviousProc));
-			SetPropW(m_hWndParentMain, g_pszThis, reinterpret_cast<HANDLE>(this));
 		} else {
+			RemovePropW(m_hWndParentMain, g_pszThis);
 			ASSERT(false);
 		}
 	}
