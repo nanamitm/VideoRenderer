@@ -107,9 +107,11 @@ STDMETHODIMP CVideoRendererInputPin::GetAllocatorRequirements(ALLOCATOR_PROPERTI
 {
 	CheckPointer(pProps, E_POINTER);
 
-	// 1 buffer required
+	// A non-zero buffer size is required: hardware decoders (e.g. MPC Video Decoder in D3D11/DXVA2 mode)
+	// only override cBuffers and pass this cbBuffer on to their own allocator, and CBaseAllocator::Alloc()
+	// fails with VFW_E_SIZENOTSET when it is 0, so the graph cannot run.
 	ZeroMemory(pProps, sizeof(ALLOCATOR_PROPERTIES));
-	pProps->cBuffers = 1;
+	pProps->cbBuffer = 1;
 	return S_OK;
 }
 
