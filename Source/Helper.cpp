@@ -707,17 +707,11 @@ void CopyFrameYV12(const UINT lines, BYTE* dst, UINT dst_pitch, const BYTE* src,
 
 void CopyFrameV210(const UINT lines, BYTE* dst, UINT dst_pitch, const BYTE* src, int src_pitch)
 {
-	const auto dst_blocks = std::div(dst_pitch, 12);
-	const auto src_blocks = std::div(src_pitch, 8);
-	UINT line_blocks;
-	bool remainder;
-	if (dst_blocks.quot <= src_blocks.quot) {
-		line_blocks = dst_blocks.quot;
-		remainder = dst_blocks.rem;
-	} else {
-		line_blocks = src_blocks.quot;
-		remainder = src_blocks.rem;
-	}
+	// Two v210 words expand to three Y210 pixels. A final pair needs both words.
+	const UINT src_bytes = abs(src_pitch);
+	const UINT line_blocks = std::min(src_bytes / 8, dst_pitch / 12);
+	const UINT src_tail = src_bytes - line_blocks * 8;
+	const UINT dst_tail = dst_pitch - line_blocks * 12;
 
 	for (UINT y = 0; y < lines; ++y) {
 		uint32_t* src32 = (uint32_t*)src;
@@ -734,11 +728,14 @@ void CopyFrameV210(const UINT lines, BYTE* dst, UINT dst_pitch, const BYTE* src,
 			*dst16++ = (s1 >> 14) & 0xffc0;
 			*dst16++ = (s1 >> 4)  & 0xffc0;
 		}
-		if (remainder) {
-			uint32_t s = *src32++;
-
+		if (dst_tail >= 4 && src_tail >= 4) {
+			const uint32_t s = src32[0];
 			*dst16++ = (s >> 4) & 0xffc0;
 			*dst16++ = (s << 6) & 0xffc0;
+			if (dst_tail >= 8 && src_tail >= 8) {
+				*dst16++ = (src32[1] << 6) & 0xffc0;
+				*dst16++ = (s >> 14) & 0xffc0;
+			}
 		}
 
 		src += src_pitch;
