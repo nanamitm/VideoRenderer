@@ -768,7 +768,8 @@ void CopyFrameY410(const UINT lines, BYTE* dst, UINT dst_pitch, const BYTE* src,
 void CopyFrameR210(const UINT lines, BYTE* dst, UINT dst_pitch, const BYTE* src, int src_pitch)
 {
 	ASSERT(src_pitch > 0);
-	UINT line_pixels = src_pitch / 4;
+	// r210 input is padded to 64 pixels, while the GPU row may be narrower.
+	const UINT line_pixels = std::min<UINT>(src_pitch, dst_pitch) / 4;
 
 	for (UINT y = 0; y < lines; ++y) {
 		uint32_t* src32 = (uint32_t*)src;
