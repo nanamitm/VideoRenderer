@@ -3929,7 +3929,16 @@ HRESULT CDX11VideoProcessor::GetCurentImage(long *pDIBImage)
 		if (m_D3D11VP.IsReady()) {
 			m_pPSCorrection.Release();
 
-			auto resId = (m_srcExFmt.VideoTransferFunction == MFVideoTransFunc_2084 || m_bVPUseRTXVideoHDR) ? IDF_PS_11_CONVERT_PQ_TO_SDR : IDF_PS_11_FIXCONVERT_HLG_TO_SDR;
+			// The VP was set up for PQ/BT.2020 passthrough. If the GPU accepted it, the frame was decoded
+			// with the BT.2020 matrix, so use the plain conversions; otherwise the VP fell back to BT.709.
+			UINT resId;
+			if (m_bVPUseRTXVideoHDR) {
+				resId = IDF_PS_11_CONVERT_PQ_TO_SDR;
+			} else if (m_srcExFmt.VideoTransferFunction == MFVideoTransFunc_2084) {
+				resId = m_D3D11VP.IsPqSupported() ? IDF_PS_11_CONVERT_PQ_TO_SDR : IDF_PS_11_FIXCONVERT_PQ_TO_SDR;
+			} else {
+				resId = m_D3D11VP.IsPqSupported() ? IDF_PS_11_CONVERT_HLG_TO_SDR : IDF_PS_11_FIXCONVERT_HLG_TO_SDR;
+			}
 			EXECUTE_ASSERT(S_OK == CreatePShaderFromResource(&m_pPSCorrection, resId));
 			SetShaderLuminanceParams();
 		} else {
