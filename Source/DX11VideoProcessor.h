@@ -55,6 +55,7 @@ private:
 	CComPtr<ID3D11VertexShader>   m_pVS_Simple;
 	CComPtr<ID3D11PixelShader>    m_pPS_Simple;
 	CComPtr<ID3D11PixelShader>    m_pPS_BitmapToFrame;
+	CComPtr<ID3D11PixelShader>    m_pPS_PgsToSdr;
 	CComPtr<ID3D11InputLayout>    m_pVSimpleInputLayout;
 	CComPtr<ID3D11Buffer>         m_pVertexBuffer;
 	CComPtr<ID3D11Buffer>         m_pResizeShaderConstantBuffer;
@@ -379,7 +380,6 @@ public:
 
 	void SwitchFullScreen(bool set) override;
 
-	void SetPGSSubtitles(bool bPGSSubtitles) override;
 
 private:
 	void UpdateTexures();
