@@ -133,6 +133,7 @@ STDMETHODIMP CCustomAllocator::SetProperties(__in ALLOCATOR_PROPERTIES* pRequest
 
 	ASSERT(pRequest->cbBuffer > 0);
 
+	CAutoLock lock(this);
 	if (m_cbBuffer) {
 		pRequest->cbBuffer = m_cbBuffer;
 		m_cbBuffer = 0;
@@ -145,9 +146,21 @@ HRESULT CCustomAllocator::GetBuffer(IMediaSample** ppBuffer, REFERENCE_TIME* pSt
 {
 	HRESULT hr = __super::GetBuffer(ppBuffer, pStartTime, pEndTime, dwFlags);
 
-	if (SUCCEEDED(hr) && m_pNewMT) {
-		DLog(L"CCustomAllocator::GetBuffer() : Set new media type for MediaSample\n{}", MediaType2Str(m_pNewMT.get()));
-		(*ppBuffer)->SetMediaType(m_pNewMT.get());
+	if (FAILED(hr)) {
+		return hr;
+	}
+
+	// GetBuffer can block waiting for a free sample. Only lock after it returns.
+	{
+		CAutoLock lock(this);
+		if (m_pNewMT) {
+			DLog(L"CCustomAllocator::GetBuffer() : Set new media type for MediaSample\n{}", MediaType2Str(m_pNewMT.get()));
+			hr = (*ppBuffer)->SetMediaType(m_pNewMT.get());
+		}
+	}
+	if (FAILED(hr)) {
+		(*ppBuffer)->Release();
+		*ppBuffer = nullptr;
 	}
 
 	return hr;
@@ -157,6 +170,7 @@ void CCustomAllocator::SetNewMediaType(const CMediaType& mt)
 {
 	DLog(L"CCustomAllocator::SetNewMediaType()");
 
+	CAutoLock lock(this);
 	m_pNewMT.reset(new CMediaType(mt));
 
 	m_cbBuffer = 0;
@@ -167,6 +181,7 @@ void CCustomAllocator::SetNewMediaType(const CMediaType& mt)
 
 void CCustomAllocator::ClearNewMediaType()
 {
+	CAutoLock lock(this);
 	m_pNewMT.reset();
 	m_cbBuffer = 0;
 }
