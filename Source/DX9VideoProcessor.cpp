@@ -2895,7 +2895,7 @@ void CDX9VideoProcessor::DrawSubtitles(IDirect3DSurface9* pRenderTarget)
 {
 	HRESULT hr = S_OK;
 
-	auto ApplyPQtoSDRForPGSSubtitles = [this] {
+	auto SetSubtitleShader = [this] {
 		if (m_bConvertToSdr && m_bPGSSubtitles && SourceIsHDR10()) {
 			if (!m_pPS_PQtoSDR) {
 				EXECUTE_ASSERT(S_OK == CreatePShaderFromResource(&m_pPS_PQtoSDR, IDF_PS_9_CONVERT_PQ_TO_SDR));
@@ -2906,6 +2906,9 @@ void CDX9VideoProcessor::DrawSubtitles(IDirect3DSurface9* pRenderTarget)
 			};
 			EXECUTE_ASSERT(S_OK == m_pD3DDevEx->SetPixelShaderConstantF(0, (float*)fConstDataHDR, sizeof(fConstDataHDR) / sizeof(float[4])));
 			EXECUTE_ASSERT(S_OK == m_pD3DDevEx->SetPixelShader(m_pPS_PQtoSDR));
+		} else {
+			// A post-scale shader may still be bound before stereo composition.
+			m_pD3DDevEx->SetPixelShader(nullptr);
 		}
 	};
 
@@ -2918,16 +2921,13 @@ void CDX9VideoProcessor::DrawSubtitles(IDirect3DSurface9* pRenderTarget)
 
 			hr = m_pD3DDevEx->SetRenderTarget(0, pRenderTarget);
 			if (SUCCEEDED(hr)) {
-				ApplyPQtoSDRForPGSSubtitles();
+				SetSubtitleShader();
 				hr = pSubPic->AlphaBlt(&rcSource, &rcDest, nullptr);
+				m_pD3DDevEx->SetPixelShader(nullptr);
 			}
 
 			if (SUCCEEDED(hr_ec)) {
 				hr_ec = m_pD3DDevEx->BeginScene();
-			}
-
-			if (SUCCEEDED(hr)) {
-				m_pD3DDevEx->SetPixelShader(nullptr);
 			}
 		}
 		return;
@@ -2938,7 +2938,7 @@ void CDX9VideoProcessor::DrawSubtitles(IDirect3DSurface9* pRenderTarget)
 
 		hr = m_pD3DDevEx->SetRenderTarget(0, pRenderTarget);
 		if (SUCCEEDED(hr)) {
-			ApplyPQtoSDRForPGSSubtitles();
+			SetSubtitleShader();
 
 			const SIZE windowSize = m_windowRect.Size();
 			const CRect rSrcPri(POINT(0, 0), windowSize);
@@ -2951,14 +2951,11 @@ void CDX9VideoProcessor::DrawSubtitles(IDirect3DSurface9* pRenderTarget)
 			} else {
 				m_pFilter->m_pSubCallBack->Render(rtStart, rDstVid.left, rDstVid.top, rDstVid.right, rDstVid.bottom, windowSize.cx, windowSize.cy);
 			}
+			m_pD3DDevEx->SetPixelShader(nullptr);
 		}
 
 		if (SUCCEEDED(hr_ec)) {
 			hr_ec = m_pD3DDevEx->BeginScene();
-		}
-
-		if (SUCCEEDED(hr)) {
-			m_pD3DDevEx->SetPixelShader(nullptr);
 		}
 	}
 }
