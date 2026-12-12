@@ -21,24 +21,10 @@
 #include "stdafx.h"
 #include "CustomAllocator.h"
 #include "Helper.h"
-#include "VideoRendererInputPin.h"
 
 CCustomMediaSample::CCustomMediaSample(LPCTSTR pName, CBaseAllocator *pAllocator, HRESULT *phr, LPBYTE pBuffer, LONG length)
 	: CMediaSampleSideData(pName, pAllocator, phr, pBuffer, length)
 {
-}
-
-CCustomAllocator::CCustomAllocator(LPCTSTR pName, LPUNKNOWN pUnk, CVideoRendererInputPin* pVideoRendererInputPin, HRESULT *phr)
-	: CMemAllocator(pName, nullptr, phr)
-	, m_pVideoRendererInputPin(pVideoRendererInputPin)
-{
-}
-
-CCustomAllocator::~CCustomAllocator()
-{
-	if (m_pVideoRendererInputPin && m_pVideoRendererInputPin->m_pCustomAllocator == this) {
-		m_pVideoRendererInputPin->m_pCustomAllocator = nullptr;
-	}
 }
 
 HRESULT CCustomAllocator::Alloc(void)
