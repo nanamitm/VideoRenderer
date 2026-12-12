@@ -835,7 +835,7 @@ void ConvertR10G10B10A2toBGR32(const UINT lines, BYTE* dst, UINT dst_pitch, cons
 	// R - 0x00ff0000
 	// X - 0xff000000
 
-	UINT line_pixels = abs(src_pitch) / 4;
+	const UINT line_pixels = std::min<UINT>(abs(src_pitch) / 4, dst_pitch / 4);
 
 	for (UINT y = 0; y < lines; ++y) {
 		uint32_t* src32 = (uint32_t*)src;
@@ -859,7 +859,7 @@ void ConvertR10G10B10A2toBGR48(const UINT lines, BYTE* dst, UINT dst_pitch, cons
 	// G - 0x000ffc00
 	// B - 0x3ff00000
 	// A - 0xc0000000
-	UINT line_pixels = abs(src_pitch) / 4;
+	const UINT line_pixels = std::min<UINT>(abs(src_pitch) / 4, dst_pitch / 6);
 
 	for (UINT y = 0; y < lines; ++y) {
 		uint32_t* src32 = (uint32_t*)src;
@@ -882,7 +882,7 @@ void ConvertR10G10B10A2toBGR64(const UINT lines, BYTE* dst, UINT dst_pitch, cons
 	// G - 0x000ffc00
 	// B - 0x3ff00000
 	// A - 0xc0000000
-	UINT line_pixels = abs(src_pitch) / 4;
+	const UINT line_pixels = std::min<UINT>(abs(src_pitch) / 4, dst_pitch / 8);
 
 	for (UINT y = 0; y < lines; ++y) {
 		uint32_t* src32 = (uint32_t*)src;
