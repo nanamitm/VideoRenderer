@@ -539,7 +539,7 @@ void CopyFrameRGB24_SSSE3(const UINT lines, BYTE* dst, UINT dst_pitch, const BYT
 
 void CopyFrameRGB48(const UINT lines, BYTE* dst, UINT dst_pitch, const BYTE* src, int src_pitch)
 {
-	UINT line_pixels  = abs(src_pitch) / 6;
+	const UINT line_pixels = std::min<UINT>(abs(src_pitch) / 6, dst_pitch / 8);
 	UINT line_pixels4 = line_pixels & ~(4u - 1);
 
 	for (UINT y = 0; y < lines; ++y) {
@@ -558,6 +558,12 @@ void CopyFrameRGB48(const UINT lines, BYTE* dst, UINT dst_pitch, const BYTE* src
 			src64 += 3;
 		}
 
+		for (UINT i = line_pixels4; i < line_pixels; ++i) {
+			uint64_t pixel = 0;
+			memcpy(&pixel, src + i * 6, 6);
+			memcpy(dst + i * 8, &pixel, 8);
+		}
+
 		src += src_pitch;
 		dst += dst_pitch;
 	}
@@ -565,7 +571,7 @@ void CopyFrameRGB48(const UINT lines, BYTE* dst, UINT dst_pitch, const BYTE* src
 
 void CopyFrameRGB48_SSSE3(const UINT lines, BYTE* dst, UINT dst_pitch, const BYTE* src, int src_pitch)
 {
-	UINT line_pixels  = abs(src_pitch) / 6;
+	const UINT line_pixels = std::min<UINT>(abs(src_pitch) / 6, dst_pitch / 8);
 	UINT line_pixels8 = line_pixels & ~(8u - 1);
 
 	__m128i mask = _mm_setr_epi8(0, 1, 2, 3, 4, 5, -1, -1, 6, 7, 8, 9, 10, 11, -1, -1);
@@ -574,21 +580,27 @@ void CopyFrameRGB48_SSSE3(const UINT lines, BYTE* dst, UINT dst_pitch, const BYT
 		__m128i *src128 = (__m128i*)src;
 		__m128i *dst128 = (__m128i*)dst;
 		for (UINT i = 0; i < line_pixels8; i += 8) {
-			__m128i sa = _mm_load_si128(src128);
-			__m128i sb = _mm_load_si128(src128 + 1);
-			__m128i sc = _mm_load_si128(src128 + 2);
+			__m128i sa = _mm_loadu_si128(src128);
+			__m128i sb = _mm_loadu_si128(src128 + 1);
+			__m128i sc = _mm_loadu_si128(src128 + 2);
 
 			__m128i val = _mm_shuffle_epi8(sa, mask);
-			_mm_store_si128(dst128, val);
+			_mm_storeu_si128(dst128, val);
 			val = _mm_shuffle_epi8(_mm_alignr_epi8(sb, sa, 12), mask);
-			_mm_store_si128(dst128 + 1, val);
+			_mm_storeu_si128(dst128 + 1, val);
 			val = _mm_shuffle_epi8(_mm_alignr_epi8(sc, sb, 8), mask);
-			_mm_store_si128(dst128 + 2, val);
+			_mm_storeu_si128(dst128 + 2, val);
 			val = _mm_shuffle_epi8(_mm_alignr_epi8(sc, sc, 4), mask);
-			_mm_store_si128(dst128 + 3, val);
+			_mm_storeu_si128(dst128 + 3, val);
 
 			src128 += 3;
 			dst128 += 4;
+		}
+
+		for (UINT i = line_pixels8; i < line_pixels; ++i) {
+			uint64_t pixel = 0;
+			memcpy(&pixel, src + i * 6, 6);
+			memcpy(dst + i * 8, &pixel, 8);
 		}
 
 		src += src_pitch;
@@ -598,7 +610,7 @@ void CopyFrameRGB48_SSSE3(const UINT lines, BYTE* dst, UINT dst_pitch, const BYT
 
 void CopyFrameBGR48(const UINT lines, BYTE* dst, UINT dst_pitch, const BYTE* src, int src_pitch)
 {
-	UINT line_pixels  = abs(src_pitch) / 6;
+	const UINT line_pixels = std::min<UINT>(abs(src_pitch) / 6, dst_pitch / 8);
 	UINT line_pixels4 = line_pixels & ~(4u - 1);
 
 	for (UINT y = 0; y < lines; ++y) {
@@ -617,20 +629,13 @@ void CopyFrameBGR48(const UINT lines, BYTE* dst, UINT dst_pitch, const BYTE* src
 			*dst64++ = ((sc & 0xffff0000) << 16) | ((sc & 0xffff00000000) >> 16) | ((sc & 0xffff000000000000) >> 48);
 		}
 
-		if (UINT remainder = line_pixels - i) {
-			uint64_t sa = *src64++;
-			*dst64++ = ((sa & 0xffff) << 32) | (sa & 0xffff0000) | ((sa & 0xffff00000000) >> 32);
-
-			if (remainder==2) {
-				uint64_t sb = *(uint32_t*)src64;
-				*dst64 = ((sa & 0xffff000000000000) >> 16) | ((sb & 0xffff) << 16) | ((sb & 0xffff0000) >> 16);
-			}
-			else if (remainder == 3) {
-				uint64_t sb = *src64++;
-				uint64_t sc = *(uint32_t*)src64;
-				*dst64++ = ((sa & 0xffff000000000000) >> 16) | ((sb & 0xffff) << 16) | ((sb & 0xffff0000) >> 16);
-				*dst64 = (sb & 0xffff00000000) | ((sb & 0xffff000000000000) >> 32) | (sc & 0xffff);
-			}
+		for (; i < line_pixels; ++i) {
+			const BYTE* pixel = src + i * 6;
+			BYTE* out = dst + i * 8;
+			memcpy(out, pixel + 4, 2);
+			memcpy(out + 2, pixel + 2, 2);
+			memcpy(out + 4, pixel, 2);
+			memset(out + 6, 0, 2);
 		}
 
 		src += src_pitch;
