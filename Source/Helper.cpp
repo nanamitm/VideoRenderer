@@ -452,7 +452,8 @@ void CopyGpuFrame_SSE41(const UINT lines, BYTE* dst, UINT dst_pitch, const BYTE*
 
 void CopyFrameRGB24(const UINT lines, BYTE* dst, UINT dst_pitch, const BYTE* src, int src_pitch)
 {
-	UINT line_pixels  = abs(src_pitch) / 3;
+	// A DIB row is padded to 4 bytes, so src_pitch / 3 can be one pixel more than the image width.
+	const UINT line_pixels = std::min<UINT>(abs(src_pitch) / 3, dst_pitch / 4);
 	UINT line_pixels4 = line_pixels & ~(4u - 1);
 
 	for (UINT y = 0; y < lines; ++y) {
@@ -486,7 +487,8 @@ void CopyFrameRGB24(const UINT lines, BYTE* dst, UINT dst_pitch, const BYTE* src
 
 void CopyFrameRGB24_SSSE3(const UINT lines, BYTE* dst, UINT dst_pitch, const BYTE* src, int src_pitch)
 {
-	UINT line_pixels   = abs(src_pitch) / 3;
+	// A DIB row is padded to 4 bytes, so src_pitch / 3 can be one pixel more than the image width.
+	const UINT line_pixels = std::min<UINT>(abs(src_pitch) / 3, dst_pitch / 4);
 	UINT line_pixels4  = line_pixels & ~(4u - 1);
 	UINT line_pixels16 = line_pixels & ~(16u - 1);
 	__m128i mask = _mm_setr_epi8(0, 1, 2, -1, 3, 4, 5, -1, 6, 7, 8, -1, 9, 10, 11, -1);
