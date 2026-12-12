@@ -91,9 +91,11 @@ STDMETHODIMP CVideoRendererInputPin::GetAllocator(IMemAllocator **ppAllocator)
 
 STDMETHODIMP CVideoRendererInputPin::GetAllocatorRequirements(ALLOCATOR_PROPERTIES* pProps)
 {
+	CheckPointer(pProps, E_POINTER);
+
 	// 1 buffer required
 	ZeroMemory(pProps, sizeof(ALLOCATOR_PROPERTIES));
-	pProps->cbBuffer = 1;
+	pProps->cBuffers = 1;
 	return S_OK;
 }
 
