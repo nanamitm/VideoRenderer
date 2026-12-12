@@ -142,17 +142,24 @@ HRESULT CCustomAllocator::Alloc(void)
 
 STDMETHODIMP CCustomAllocator::SetProperties(__in ALLOCATOR_PROPERTIES* pRequest, __out ALLOCATOR_PROPERTIES* pActual)
 {
+	CheckPointer(pRequest, E_POINTER);
 	CheckPointer(pActual, E_POINTER);
 	ValidateReadWritePtr(pActual, sizeof(ALLOCATOR_PROPERTIES));
 
+	// A rejected alignment or a busy allocator can cause the caller to retry.
+	// Keep the proposed stride's buffer requirement until negotiation succeeds.
+	ALLOCATOR_PROPERTIES request = *pRequest;
 	ASSERT(pRequest->cbBuffer > 0);
 
 	if (m_cbBuffer) {
-		pRequest->cbBuffer = m_cbBuffer;
-		m_cbBuffer = 0;
+		request.cbBuffer = std::max(request.cbBuffer, m_cbBuffer);
 	}
 
-	return __super::SetProperties(pRequest, pActual);
+	const HRESULT hr = __super::SetProperties(&request, pActual);
+	if (SUCCEEDED(hr)) {
+		m_cbBuffer = 0;
+	}
+	return hr;
 }
 
 HRESULT CCustomAllocator::GetBuffer(IMediaSample** ppBuffer, REFERENCE_TIME* pStartTime, REFERENCE_TIME* pEndTime, DWORD dwFlags)

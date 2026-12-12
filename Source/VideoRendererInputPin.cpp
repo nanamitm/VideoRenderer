@@ -125,8 +125,8 @@ STDMETHODIMP CVideoRendererInputPin::ReceiveConnection(IPin* pConnector, const A
 		props.cbBuffer = m_pBaseRenderer->CalcImageSize(mtNew, !FrameInVideoMem());
 
 		if (FAILED(pMemAllocator->SetProperties(&props, &actual))
-				|| FAILED(pMemAllocator->Commit())
-				|| props.cbBuffer != actual.cbBuffer) {
+				|| actual.cbBuffer < props.cbBuffer
+				|| FAILED(pMemAllocator->Commit())) {
 			return E_FAIL;
 		}
 
